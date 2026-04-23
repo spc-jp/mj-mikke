@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MJみっけ</title>
+    <style>
+        body {
+            font-family: "Segoe UI", sans-serif;
+            margin: 0;
+            background: linear-gradient(135deg, #000066, #0033cc);
+            color: white;
+            padding-bottom: 50px;
+        }
+        .container {
+            max-width: 1000px;
+            margin: auto;
+            padding: 20px;
+        }
+        h1 {
+            text-align: center;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            transition: background-color 0.3s;
+        }
+        label {
+            display: block;
+            margin-top: 10px;
+        }
+        input, select {
+            width: 100%;
+            padding: 8px;
+            border-radius: 8px;
+            border: none;
+            box-sizing: border-box;
+        }
+        button {
+            margin-top: 10px;
+            padding: 12px;
+            width: 100%;
+            border: none;
+            border-radius: 10px;
+            background: #00ccff;
+            cursor: pointer;
+            font-weight: bold;
+            color: #003366;
+        }
+        button:hover {
+            background: #0099cc;
+            color: white;
+        }
+        textarea {
+            width: 100%;
+            height: 100px;
+            border-radius: 10px;
+            margin-top: 10px;
+            padding: 10px;
+            border: none;
+            box-sizing: border-box;
+            resize: vertical;
+        }
+        .slider-value {
+            font-size: 12px;
+            text-align: right;
+        }
+        .button-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        #toast {
+            visibility: hidden;
+            min-width: 250px;
+            margin-left: -125px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 8px;
+            padding: 16px;
+            position: fixed;
+            z-index: 1000;
+            left: 50%;
+            bottom: 30px;
+            font-size: 16px;
+            opacity: 0;
+            transition: opacity 0.5s, bottom 0.5s;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        #toast.show {
+            visibility: visible;
+            opacity: 1;
+            bottom: 50px;
+        }
+
+        /* ▼ 新機能：反映したことを知らせる光るエフェクト ▼ */
+        @keyframes flash {
+            0% { background-color: rgba(0, 255, 128, 0.4); transform: scale(1.01); box-shadow: 0 0 15px #00ff80; }
+            100% { background-color: rgba(255, 255, 255, 0.1); transform: scale(1); box-shadow: none; }
+        }
+        .flash-highlight {
+            animation: flash 0.8s ease-out;
+            border: 1px solid #00ff80;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎨 MJみっけ</h1>
+        <p style="text-align:center;">選ぶだけで、売れる画像へ✨</p>
+
+        <div class="card" style="background: rgba(255, 170, 0, 0.15); border: 1px dashed rgba(255, 170, 0, 0.5);">
+            <h3 style="margin-top: 0; color: #ffcc66;">📥 既存プロンプトから設定を復元</h3>
+            <p style="font-size: 12px; margin-top: 0; margin-bottom: 10px; opacity: 0.9;">
+                過去に作ったプロンプトを貼り付けて「読み込む」と、下の設定欄に状態が復元されます。<br>
+                復元後、好きな部分だけ変更して再生成できます。
+            </p>
+            <textarea id="importText" placeholder="例: /imagine 60s Japanese man... --v 8" style="height: 60px;"></textarea>
+            <button onclick="importPrompt()" style="background: #ffaa00; color: white; margin-top: 10px;">⬇️ 設定を読み込んでUIに反映</button>
+        </div>
+
+        <div class="grid">
+            <div class="card" id="card-basic">
+                <h3>⚙️ 基本設定</h3>
+
+                <label>被写体</label>
+                <select id="subject_type" onchange="toggleSubjectFields()">
+                    <option value="person">人物あり</option>
+                    <option value="background_only">背景・風景のみ</option>
+                </select>
+
+                <label>国籍・人種</label>
+                <select id="nationality">
+                    <option value="Japanese" selected>日本人（基本）</option>
+                    <option value="Asian">アジア系</option>
+                    <option value="Caucasian">白人系</option>
+                    <option value="African American">黒人系</option>
+                    <option value="Hispanic">ヒスパニック系</option>
+                    <option value="European">ヨーロッパ系</option>
+                    <option value="">指定なし</option>
+                </select>
+
+                <label>年齢</label>
+                <select id="age">
+                    <option value="10s">10代</option>
+                    <option value="20s">20代</option>
+                    <option value="30s">30代</option>
+                    <option value="40s">40代</option>
+                    <option value="50s">50代</option>
+                    <option value="60s" selected>60代</option>
+                    <option value="70s">70代</option>
+                    <option value="80s">80代</option>
+                    <option value="90s">90代</option>
+                    <option value="100s">100代</option>
+                </select>
+
+                <label>性別</label>
+                <select id="gender">
+                    <option value="man">男性</option>
+                    <option value="woman">女性</option>
+                </select>
+
+                <label>職業</label>
+                <select id="job">
+                    <option value="businessman">ビジネスマン</option>
+                    <option value="business owner">経営者</option>
+                    <option value="business consultant">コンサル</option>
+                    <option value="tax accountant">税理士</option>
+                </select>
+
+                <label>表情</label>
+                <select id="expression">
+                    <option value="smiling">笑顔</option>
+                    <option value="serious face">真剣</option>
+                    <option value="thinking">考えている</option>
+                    <option value="surprised">驚き</option>
+                </select>
+
+                <label>背景</label>
+                <select id="background">
+                    <option value="modern office">オフィス</option>
+                    <option value="cozy cafe">カフェ</option>
+                    <option value="beach resort">リゾート</option>
+                    <option value="simple background">シンプル</option>
+                </select>
+
+                <label>構図</label>
+                <select id="composition">
+                    <option value="portrait">バストアップ</option>
+                    <option value="full body">全身</option>
+                    <option value="side view">横向き</option>
+                </select>
+
+                <label>画像スタイル</label>
+                <select id="image_style">
+                    <option value="">指定なし（デフォルト・リアル系）</option>
+                    <option value="Studio Ghibli anime style">ジブリ映画風</option>
+                    <option value="Japanese anime style">日本のアニメ風</option>
+                    <option value="watercolor painting">水彩画風</option>
+                    <option value="oil painting">油絵風</option>
+                    <option value="cyberpunk style">サイバーパンク風</option>
+                    <option value="flat vector illustration">フラットイラスト</option>
+                    <option value="3D voxel art">3Dボクセルアート</option>
+                    <option value="pencil sketch">鉛筆スケッチ風</option>
+                </select>
+            </div>
+
+            <div class="card" id="card-option">
+                <h3>🎛️ オプション設定</h3>
+
+                <label>サイズ (アスペクト比)</label>
+                <select id="ar">
+                    <option value="16:9">16:9 (横長)</option>
+                    <option value="1:1">1:1 (正方形)</option>
+                    <option value="9:16">9:16 (縦長)</option>
+                </select>
+
+                <label>Stylize (芸術性) <span id="stylizeVal">100</span></label>
+                <input type="range" id="stylize" min="0" max="1000" value="100" oninput="document.getElementById('stylizeVal').innerText=this.value">
+
+                <label>Chaos (多様性) <span id="chaosVal">10</span></label>
+                <input type="range" id="chaos" min="0" max="100" value="10" oninput="document.getElementById('chaosVal').innerText=this.value">
+
+                <label>Quality (画質)</label>
+                <select id="quality">
+                    <option value="1">標準</option>
+                    <option value="2">高品質</option>
+                </select>
+
+                <label>Seed（絵柄の固定用番号）</label>
+                <input type="number" id="seed" placeholder="空白でOK">
+
+                <label>画像URL（キャラ固定など）</label>
+                <input type="text" id="imgUrl" placeholder="https://...">
+
+                <label>除外する要素（text, peopleなど）</label>
+                <input type="text" id="no" placeholder="描いてほしくないもの">
+            </div>
+        </div>
+
+        <div class="card" id="card-text">
+            <h3>🔤 画像内テキスト</h3>
+            <p style="font-size: 12px; margin-top: 0; margin-bottom: 15px; opacity: 0.8;">※画像内に描画させたい日本語を入力（空白でもOK）</p>
+            <div class="button-group">
+                <div style="flex:1;">
+                    <label style="margin-top:0;">商品名</label>
+                    <input type="text" id="text1" placeholder="例: 春の新作">
+                </div>
+                <div style="flex:1;">
+                    <label style="margin-top:0;">キャッチコピー</label>
+                    <input type="text" id="text2" placeholder="例: ついに登場！">
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>📋 テンプレート</h3>
+            <p style="font-size: 12px; margin-top: 0; margin-bottom: 10px; opacity: 0.8;">よく使う設定を一発でセットします</p>
+            <div class="button-group">
+                <button onclick="setThumbnail()" style="background: #ff6666; color: white;">📺 YouTubeサムネ</button>
+                <button onclick="setNote()" style="background: #66cc66; color: white;">📝 note販売</button>
+            </div>
+        </div>
+
+        <div class="card" style="background: rgba(0, 255, 128, 0.15); border: 1px solid #00ff80;">
+            <h3 style="margin-top: 0; color: #66ffb3;">✨ 生成結果</h3>
+            <button onclick="generatePrompt()" style="background: #00ff80; font-size: 18px; padding: 15px;">🚀 プロンプトを生成する！</button>
+            <textarea id="output" placeholder="上のボタンを押すと、ここにプロンプトが表示されます" readonly></textarea>
+            <button onclick="copyPrompt()" style="background: #333; color: white; margin-top: 10px;">📋 プロンプトをコピーする</button>
+        </div>
+    </div>
+
+    <!-- コピー完了通知用の要素 -->
+    <div id="toast">コピーしました👍</div>
+
+    <script>
+        const subjectTypeEl = document.getElementById("subject_type");
+        const nationalityEl = document.getElementById("nationality");
+        const ageEl = document.getElementById("age");
+        const genderEl = document.getElementById("gender");
+        const jobEl = document.getElementById("job");
+        const expressionEl = document.getElementById("expression");
+        const backgroundEl = document.getElementById("background");
+        const compositionEl = document.getElementById("composition");
+        const arEl = document.getElementById("ar");
+        const stylizeEl = document.getElementById("stylize");
+        const chaosEl = document.getElementById("chaos");
+        const qualityEl = document.getElementById("quality");
+        const seedEl = document.getElementById("seed");
+        const imgUrlEl = document.getElementById("imgUrl");
+        const noEl = document.getElementById("no");
+        const text1El = document.getElementById("text1");
+        const text2El = document.getElementById("text2");
+        const imageStyleEl = document.getElementById("image_style");
+        const output = document.getElementById("output");
+        const stylizeVal = document.getElementById("stylizeVal");
+
+        function showToast(message) {
+            const toast = document.getElementById("toast");
+            toast.innerText = message;
+            toast.className = "show";
+            setTimeout(function(){ 
+                toast.className = toast.className.replace("show", ""); 
+            }, 3000);
+        }
+
+        // ▼ さらに強力になったインポートエンジン ▼
+        function importPrompt() {
+            const text = document.getElementById("importText").value;
+            if (!text) {
+                showToast("⚠️ プロンプトを貼り付けてください");
+                return;
+            }
+
+            let restoredCount = 0;
+
+            // 1. 各プルダウンの選択肢の文字列がプロンプト内にあるか総当たりで検索する関数
+            const findAndSet = (selectEl) => {
+                let options = Array.from(selectEl.options)
+                                   .filter(opt => opt.value)
+                                   .sort((a, b) => b.value.length - a.value.length);
+                for (let opt of options) {
+                    if (text.toLowerCase().includes(opt.value.toLowerCase())) {
+                        selectEl.value = opt.value;
+                        restoredCount++;
+                        return true;
+                    }
+                }
+                return false;
+            };
+
+            // 2. パラメータの抽出関数
+            const extractParam = (regex, el, isRange = false) => {
+                const match = text.match(regex);
+                if (match) {
+                    el.value = match[1];
+                    if (isRange) document.getElementById(el.id + "Val").innerText = match[1];
+                    restoredCount++;
+                }
+            };
+
+            // --- オプション設定の復元 ---
+            extractParam(/--ar\s+([^\s]+)/, arEl);
+            extractParam(/--stylize\s+(\d+)/, stylizeEl, true);
+            extractParam(/--chaos\s+(\d+)/, chaosEl, true);
+            extractParam(/--quality\s+([^\s]+)/, qualityEl);
+            
+            let seedMatch = text.match(/--seed\s+(\d+)/);
+            if(seedMatch) { seedEl.value = seedMatch[1]; restoredCount++; } else { seedEl.value = ""; }
+
+            let noMatch = text.match(/--no\s+(.+?)(?=\s+--|$)/);
+            if(noMatch) { noEl.value = noMatch[1]; restoredCount++; } else { noEl.value = ""; }
+
+            const urlMatch = text.match(/\/imagine\s+(https?:\/\/[^\s,]+)/);
+            if(urlMatch) { imgUrlEl.value = urlMatch[1]; restoredCount++; } else { imgUrlEl.value = ""; }
+
+            // --- 画像内テキストの復元 ---
+            text1El.value = ""; text2El.value = "";
+            const textsMatch = text.match(/typography\s+(".*?")/);
+            if(textsMatch) {
+                const quotes = textsMatch[0].match(/"([^"]+)"/g);
+                if(quotes && quotes.length > 0) {
+                    text1El.value = quotes[0].replace(/"/g, ""); restoredCount++;
+                    if(quotes.length > 1) {
+                        text2El.value = quotes[1].replace(/"/g, ""); restoredCount++;
+                    }
+                }
+            }
+
+            // --- 基本設定の復元 ---
+            if (text.includes("empty space")) {
+                subjectTypeEl.value = "background_only";
+                restoredCount++;
+                let bgMatch = text.match(/beautiful\s+(.+?),\s+empty space/);
+                if(bgMatch) { setSelectValue(backgroundEl, bgMatch[1]); restoredCount++; }
+            } else {
+                subjectTypeEl.value = "person";
+                restoredCount++;
+                
+                // 年齢の復元
+                let ageMatch = text.match(/(\d+)(?:-year-old|s)/);
+                if(ageMatch) {
+                    let ageNum = parseInt(ageMatch[1]);
+                    let ageDecade = Math.floor(ageNum / 10) * 10;
+                    if(ageDecade > 100) ageDecade = 100;
+                    if(ageDecade < 10) ageDecade = 10;
+                    ageEl.value = ageDecade + "s";
+                    restoredCount++;
+                }
+
+                // 選択肢からの総当たり復元
+                findAndSet(nationalityEl);
+                findAndSet(genderEl);
+                findAndSet(expressionEl);
+                findAndSet(compositionEl);
+
+                // 背景
+                let bgMatch = text.match(/in\s+([^,]+?),\s*cinematic lighting/);
+                if (bgMatch) {
+                    setSelectValue(backgroundEl, bgMatch[1].trim());
+                    restoredCount++;
+                } else {
+                    findAndSet(backgroundEl);
+                }
+
+                // 職業
+                let jobMatch = text.match(/(?:man|woman)\s*,\s*([^,]+)/i);
+                if (jobMatch && !["smiling", "serious face", "thinking", "surprised"].includes(jobMatch[1].trim())) {
+                    setSelectValue(jobEl, jobMatch[1].trim());
+                    restoredCount++;
+                } else {
+                    findAndSet(jobEl);
+                }
+            }
+
+            // 画像スタイルの復元
+            let styleMatch = text.match(/cinematic lighting,\s*([^,]+?)(?=(?:,\s*featuring|\s+--|$))/);
+            if (styleMatch && styleMatch[1].trim() !== "") {
+                setSelectValue(imageStyleEl, styleMatch[1].trim());
+                restoredCount++;
+            } else {
+                if(!findAndSet(imageStyleEl)) {
+                    imageStyleEl.value = ""; // 見つからなければ指定なし
+                }
+            }
+
+            toggleSubjectFields();
+
+            // 復元成功のエフェクト（ピカッと光らせる）
+            const targetCards = [document.getElementById('card-basic'), document.getElementById('card-option'), document.getElementById('card-text')];
+            targetCards.forEach(card => {
+                card.classList.remove('flash-highlight');
+                // アニメーションを強制リセットして再適用
+                void card.offsetWidth;
+                card.classList.add('flash-highlight');
+            });
+
+            showToast(`✅ プロンプトを解析し、${restoredCount}項目を復元しました！`);
+        }
+
+        function setSelectValue(selectObj, value) {
+            let exists = Array.from(selectObj.options).some(opt => opt.value === value);
+            if(!exists){
+                const opt = document.createElement("option");
+                opt.value = value;
+                opt.text = value + " (復元)";
+                selectObj.add(opt);
+            }
+            selectObj.value = value;
+        }
+
+        function toggleSubjectFields() {
+            const isPerson = subjectTypeEl.value === "person";
+            const personFields = [nationalityEl, ageEl, genderEl, jobEl, expressionEl, compositionEl];
+            personFields.forEach(el => {
+                el.disabled = !isPerson;
+                el.style.opacity = isPerson ? "1" : "0.5";
+            });
+        }
+
+        function generatePrompt() {
+            let subjectType = subjectTypeEl.value;
+            let nationality = nationalityEl.value;
+            let age = ageEl.value;
+            let gender = genderEl.value;
+            let job = jobEl.value;
+            let expression = expressionEl.value;
+            let background = backgroundEl.value;
+            let composition = compositionEl.value;
+            let imageStyle = imageStyleEl.value;
+            let ar = arEl.value;
+            let stylize = stylizeEl.value;
+            let chaos = chaosEl.value;
+            let quality = qualityEl.value;
+            let seed = seedEl.value;
+            let imgUrl = imgUrlEl.value;
+            let no = noEl.value;
+            let text1 = text1El.value;
+            let text2 = text2El.value;
+
+            let base = "";
+            if (subjectType === "person") {
+                let natText = nationality ? `${nationality} ` : "";
+                base = `${age} ${natText}${gender}, ${job}, ${expression}, ${composition}, in ${background}, cinematic lighting`;
+            } else {
+                base = `beautiful ${background}, empty space, cinematic lighting`;
+            }
+            
+            if (imageStyle) {
+                base += `, ${imageStyle}`;
+            }
+
+            if (text1 || text2) {
+                let texts = [];
+                if (text1) texts.push(`"${text1}"`);
+                if (text2) texts.push(`"${text2}"`);
+                base += `, featuring beautiful Japanese typography ${texts.join(" and ")}`;
+            }
+
+            let prompt = `/imagine ${base} --ar ${ar} --v 8 --style raw --stylize ${stylize} --chaos ${chaos} --quality ${quality}`;
+
+            if(imgUrl){
+                prompt = `/imagine ${imgUrl}, ${base} --ar ${ar} --v 8 --style raw --stylize ${stylize} --chaos ${chaos} --quality ${quality}`;
+            }
+            if(seed){
+                prompt += ` --seed ${seed}`;
+            }
+            if(no){
+                prompt += ` --no ${no}`;
+            }
+
+            output.value = prompt;
+            showToast("✨ プロンプトを作成しました！");
+        }
+
+        function copyPrompt(){
+            if (!output.value) {
+                showToast("⚠️ まずはプロンプトを生成してください");
+                return;
+            }
+            output.select();
+            document.execCommand("copy");
+            showToast("📋 コピーしました👍");
+        }
+
+        function setThumbnail(){
+            arEl.value="16:9";
+            stylizeEl.value=100;
+            stylizeVal.innerText=100;
+            showToast("📺 YouTubeサムネ設定をセットしました");
+        }
+
+        function setNote(){
+            arEl.value="1:1";
+            stylizeEl.value=300;
+            stylizeVal.innerText=300;
+            showToast("📝 note販売設定をセットしました");
+        }
+
+        // 初期化処理
+        toggleSubjectFields();
+    </script>
+</body>
+</html>
